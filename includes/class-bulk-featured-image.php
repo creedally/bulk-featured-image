@@ -83,7 +83,7 @@ if ( ! class_exists( 'BFIE' ) ) {
 			add_action('has_post_thumbnail', array( $this, 'has_post_thumbnail'), 10, 2 );
 			add_action('post_thumbnail_html', array( $this, 'post_thumbnail_html'), 10, 2 );
 			add_filter('woocommerce_placeholder_img_src', array( $this, 'product_thumbnail_html' ), 10, 1);
-			add_filter('post_thumbnail_id', array( $this, 'bfi_get_post_thumbnail_id' ),10, 1);
+			add_filter('post_thumbnail_id', array( $this, 'bfi_get_post_thumbnail_id' ),10, 2);
 		}
 
 		/**
@@ -164,6 +164,22 @@ if ( ! class_exists( 'BFIE' ) ) {
 		}
 
 		/**
+		 * Check whether default images are enabled for a post type.
+		 *
+		 * @param string $post_type The post type to check.
+		 * @return bool
+		 */
+		private function is_default_image_enabled( $post_type ) {
+			$general_settings = bfi_get_settings( 'general' );
+			$selected_post_types = isset( $general_settings['bfi_posttyps'] ) ? (array) $general_settings['bfi_posttyps'] : [];
+			$enabled_default_types = isset( $general_settings['enable_default_image'] ) ? (array) $general_settings['enable_default_image'] : [];
+
+			return !empty( $post_type )
+				&& in_array( $post_type, $selected_post_types, true )
+				&& in_array( $post_type, $enabled_default_types, true );
+		}
+
+		/**
 		 * This method is allow display default image in post.
 		 *
 		 * @param boolean $has_thumbnail
@@ -181,7 +197,7 @@ if ( ! class_exists( 'BFIE' ) ) {
 			
 			$bfi_upload_file = !empty( $get_pt_settings[$post_type]['bfi_upload_file']) ? $get_pt_settings[$post_type]['bfi_upload_file'] : 0;
 
-			if( !empty($post_type) && !empty($bfi_upload_file)) {
+			if( !empty($bfi_upload_file) && $this->is_default_image_enabled( $post_type ) ) {
 				$has_thumbnail = (bool)$bfi_upload_file;
 			}
 
@@ -197,13 +213,11 @@ if ( ! class_exists( 'BFIE' ) ) {
 		 */
 		public function post_thumbnail_html( $html, $post_id ) {
 
-			global $post;
-
+			$post = get_post( $post_id );
 			$post_type = !empty($post->post_type) ? $post->post_type : '';
 			$get_pt_settings = bfi_get_settings('post_types');
-			$get_default_enable = !empty( bfi_get_settings('general')['enable_default_image'] ) ? bfi_get_settings('general')['enable_default_image'] : [];
 
-			if( empty($html) && !empty($post_type) && !empty($get_pt_settings[$post_type]['bfi_upload_file']) && in_array($post_type, $get_default_enable) ) {
+			if( empty($html) && !empty($get_pt_settings[$post_type]['bfi_upload_file']) && $this->is_default_image_enabled( $post_type ) ) {
 				$post_thumbnail_id = sanitize_text_field( $get_pt_settings[$post_type]['bfi_upload_file'] );
 				$html = wp_get_attachment_image( $post_thumbnail_id, 'post-thumbnail' );
 			}
@@ -225,10 +239,9 @@ if ( ! class_exists( 'BFIE' ) ) {
 			// Check if the current post type is a product
 			if( $post_type === 'product' ) {
 				$get_pt_settings = bfi_get_settings('post_types');
-				$get_default_enable = !empty( bfi_get_settings('general')['enable_default_image'] ) ? bfi_get_settings('general')['enable_default_image'] : [];
 
 				// Check if default image is enabled for products
-				if( !empty($get_pt_settings[$post_type]['bfi_upload_file']) && in_array($post_type, $get_default_enable) ) {
+				if( !empty($get_pt_settings[$post_type]['bfi_upload_file']) && $this->is_default_image_enabled( $post_type ) ) {
 					$product_thumbnail_id = sanitize_text_field( $get_pt_settings[$post_type]['bfi_upload_file'] );
 					$default_src = wp_get_attachment_image_url( $product_thumbnail_id, 'woocommerce_thumbnail' );
 
@@ -250,25 +263,24 @@ if ( ! class_exists( 'BFIE' ) ) {
 		 * If a thumbnail is set or no default image is configured, it returns the current thumbnail ID.
 		 *
 		 * @param int|null $thumbnail_id The current post thumbnail ID. If no thumbnail is set, this will be null.
+		 * @param WP_Post|int|null $post The post whose thumbnail ID is being retrieved.
 		 * 
 		 * @return int|null The post thumbnail ID. Returns the default image ID if no thumbnail is set and
 		 *                  a default image is configured for the post type. Otherwise, returns the
 		 *                  original thumbnail ID or null if none is set.
 		 */
-		public function bfi_get_post_thumbnail_id($thumbnail_id) {
-			global $post;
-		
-			if (empty($post) || !is_a($post, 'WP_Post')) {
+		public function bfi_get_post_thumbnail_id($thumbnail_id, $post = null) {
+			$post = get_post( $post );
+
+			if (empty($post)) {
 				return $thumbnail_id;
 			}
 
-			$post_type = get_post_type($post);
+			$post_type = $post->post_type;
 		
 			$get_pt_settings = bfi_get_settings('post_types');
 		
-			$get_default_enable = !empty(bfi_get_settings('general')['enable_default_image']) ? bfi_get_settings('general')['enable_default_image'] : [];
-		
-			if (empty($thumbnail_id) && !empty($post_type) && !empty($get_pt_settings[$post_type]['bfi_upload_file']) && in_array($post_type, $get_default_enable)) {
+			if (empty($thumbnail_id) && !empty($get_pt_settings[$post_type]['bfi_upload_file']) && $this->is_default_image_enabled( $post_type )) {
 				$post_thumbnail_id = absint($get_pt_settings[$post_type]['bfi_upload_file']);
 				return $post_thumbnail_id;
 			}
