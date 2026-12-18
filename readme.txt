@@ -2,10 +2,10 @@
 Contributors: creedally, dhavalparejia, priyank9033
 Tags: thumbnails, post-thumbnail
 Requires at least: 5.8
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.4
-License: GPL-2.0+
+Stable tag: 1.2.5
+License: GPL-2.0-or-later
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
 
 Allows you to set featured image on the post, page and product if woocommerce active.
@@ -82,6 +82,10 @@ In the search field type Bulk Featured Image and click Search Plugins. Once you'
 7. Add/update Posts featured image.
 
 == Changelog ==
+
+= 1.2.5 - 12/18/2026 =
+* Compatibility with WordPress 7.2 version.
+* Fix – Fixed an issue where the default thumbnail was displayed even when disabled in the settings.
 
 = 1.2.4 - 01/06/2026 =
 * Fix – Minor text changes.
